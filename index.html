@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🎉 번호 뒤집기 게임</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700;900&display=swap');
+
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+  }
+
+  body {
+    font-family: 'Noto Sans KR', sans-serif;
+    background: linear-gradient(135deg, #0a0a2e 0%, #1a1a4e 30%, #0d0d3b 60%, #050520 100%);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 20px;
+    overflow-x: hidden;
+  }
+
+  /* Animated background particles */
+  body::before {
+    content: '';
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background:
+      radial-gradient(2px 2px at 20% 30%, rgba(255,255,255,0.3), transparent),
+      radial-gradient(2px 2px at 40% 70%, rgba(255,255,255,0.2), transparent),
+      radial-gradient(2px 2px at 60% 20%, rgba(255,255,255,0.3), transparent),
+      radial-gradient(2px 2px at 80% 50%, rgba(255,255,255,0.2), transparent),
+      radial-gradient(3px 3px at 10% 80%, rgba(100,149,237,0.3), transparent),
+      radial-gradient(3px 3px at 90% 10%, rgba(100,149,237,0.2), transparent),
+      radial-gradient(2px 2px at 50% 50%, rgba(255,255,255,0.15), transparent),
+      radial-gradient(2px 2px at 70% 90%, rgba(255,255,255,0.2), transparent);
+    pointer-events: none;
+    z-index: 0;
+    animation: twinkle 4s ease-in-out infinite alternate;
+  }
+
+  @keyframes twinkle {
+    0% { opacity: 0.5; }
+    100% { opacity: 1; }
+  }
+
+  /* Header */
+  .header {
+    text-align: center;
+    margin-bottom: 30px;
+    position: relative;
+    z-index: 1;
+  }
+
+  .header h1 {
+    font-size: clamp(2rem, 5vw, 3.5rem);
+    font-weight: 900;
+    background: linear-gradient(135deg, #ffd700, #ffaa00, #ffd700);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    text-shadow: none;
+    filter: drop-shadow(0 2px 8px rgba(255, 215, 0, 0.4));
+    letter-spacing: 3px;
+    animation: glow 2s ease-in-out infinite alternate;
+  }
+
+  @keyframes glow {
+    from { filter: drop-shadow(0 2px 8px rgba(255, 215, 0, 0.4)); }
+    to { filter: drop-shadow(0 4px 16px rgba(255, 215, 0, 0.7)); }
+  }
+
+  .header p {
+    color: rgba(255, 255, 255, 0.6);
+    font-size: clamp(0.9rem, 2vw, 1.2rem);
+    margin-top: 8px;
+    letter-spacing: 2px;
+  }
+
+  /* Card Grid */
+  .card-grid {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: clamp(10px, 2vw, 20px);
+    max-width: 1200px;
+    width: 100%;
+    padding: 10px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* Card */
+  .card-container {
+    perspective: 1000px;
+    cursor: pointer;
+    aspect-ratio: 1 / 1.2;
+  }
+
+  .card-container.flipped {
+    cursor: default;
+  }
+
+  .card {
+    width: 100%;
+    height: 100%;
+    position: relative;
+    transform-style: preserve-3d;
+    transition: transform 0.7s cubic-bezier(0.4, 0.0, 0.2, 1);
+  }
+
+  .card-container.flipped .card {
+    transform: rotateY(180deg);
+  }
+
+  .card-front, .card-back {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    border-radius: 16px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+
+  /* Card Front - Dark Navy */
+  .card-front {
+    background: linear-gradient(145deg, #1a237e, #0d1754, #0a1040);
+    border: 2px solid rgba(100, 149, 237, 0.3);
+    box-shadow:
+      0 4px 15px rgba(0, 0, 0, 0.4),
+      inset 0 1px 0 rgba(255, 255, 255, 0.1),
+      0 0 20px rgba(26, 35, 126, 0.3);
+  }
+
+  .card-front::before {
+    content: '';
+    position: absolute;
+    top: -50%;
+    left: -50%;
+    width: 200%;
+    height: 200%;
+    background: conic-gradient(from 0deg, transparent, rgba(100, 149, 237, 0.05), transparent, rgba(100, 149, 237, 0.05), transparent);
+    animation: rotateBg 8s linear infinite;
+    pointer-events: none;
+  }
+
+  @keyframes rotateBg {
+    to { transform: rotate(360deg); }
+  }
+
+  .card-front .card-number {
+    font-size: clamp(2rem, 5vw, 3.5rem);
+    font-weight: 900;
+    color: #ffffff;
+    text-shadow: 0 2px 10px rgba(100, 149, 237, 0.5);
+    z-index: 1;
+  }
+
+  .card-front .card-label {
+    font-size: clamp(0.5rem, 1.2vw, 0.8rem);
+    color: rgba(255, 255, 255, 0.4);
+    text-transform: uppercase;
+    letter-spacing: 3px;
+    margin-top: 5px;
+    z-index: 1;
+  }
+
+  .card-container:not(.flipped):hover .card-front {
+    border-color: rgba(255, 215, 0, 0.6);
+    box-shadow:
+      0 8px 30px rgba(0, 0, 0, 0.5),
+      0 0 30px rgba(255, 215, 0, 0.2),
+      inset 0 1px 0 rgba(255, 255, 255, 0.15);
+  }
+
+  .card-container:not(.flipped):hover .card {
+    transform: scale(1.05);
+  }
+
+  /* Card Back - Cream */
+  .card-back {
+    background: linear-gradient(145deg, #fdf5e6, #faebd7, #f5deb3);
+    transform: rotateY(180deg);
+    border: 2px solid rgba(210, 180, 140, 0.5);
+    box-shadow:
+      0 4px 15px rgba(0, 0, 0, 0.3),
+      inset 0 2px 4px rgba(255, 255, 255, 0.5);
+    padding: 10px;
+  }
+
+  .card-back .mission-number {
+    font-size: clamp(0.7rem, 1.5vw, 1rem);
+    color: rgba(0, 0, 0, 0.35);
+    font-weight: 700;
+    position: absolute;
+    top: 8px;
+    left: 12px;
+  }
+
+  .card-back .mission-text {
+    font-size: clamp(0.8rem, 2vw, 1.3rem);
+    font-weight: 700;
+    color: #1a1a1a;
+    text-align: center;
+    line-height: 1.4;
+    word-break: keep-all;
+    padding: 5px;
+  }
+
+  .card-back .mission-icon {
+    font-size: clamp(1.2rem, 2.5vw, 2rem);
+    margin-bottom: 5px;
+  }
+
+  /* Flipped card subtle animation */
+  .card-container.flipped .card-back {
+    animation: revealPulse 0.5s ease-out 0.35s;
+  }
+
+  @keyframes revealPulse {
+    0% { box-shadow: 0 0 0 0 rgba(255, 215, 0, 0.6); }
+    100% { box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3), 0 0 0 0 rgba(255, 215, 0, 0); }
+  }
+
+  /* Controls */
+  .controls {
+    display: flex;
+    gap: 15px;
+    margin-top: 30px;
+    margin-bottom: 20px;
+    position: relative;
+    z-index: 1;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .btn {
+    padding: 14px 36px;
+    font-size: clamp(1rem, 2vw, 1.3rem);
+    font-family: 'Noto Sans KR', sans-serif;
+    font-weight: 700;
+    border: none;
+    border-radius: 50px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    letter-spacing: 1px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .btn-restart {
+    background: linear-gradient(135deg, #ff6b6b, #ee5a24);
+    color: white;
+    box-shadow: 0 4px 15px rgba(238, 90, 36, 0.4);
+  }
+
+  .btn-restart:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 25px rgba(238, 90, 36, 0.6);
+  }
+
+  .btn-restart:active {
+    transform: translateY(0);
+  }
+
+  .btn-fullscreen {
+    background: linear-gradient(135deg, #6c5ce7, #a29bfe);
+    color: white;
+    box-shadow: 0 4px 15px rgba(108, 92, 231, 0.4);
+  }
+
+  .btn-fullscreen:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 25px rgba(108, 92, 231, 0.6);
+  }
+
+  .btn-fullscreen:active {
+    transform: translateY(0);
+  }
+
+  /* Progress bar */
+  .progress-container {
+    width: 100%;
+    max-width: 1200px;
+    margin-top: 10px;
+    margin-bottom: 20px;
+    position: relative;
+    z-index: 1;
+  }
+
+  .progress-bar {
+    width: 100%;
+    height: 8px;
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #ffd700, #ffaa00);
+    border-radius: 10px;
+    transition: width 0.5s ease;
+    width: 0%;
+  }
+
+  .progress-text {
+    text-align: center;
+    color: rgba(255, 255, 255, 0.5);
+    font-size: clamp(0.7rem, 1.5vw, 0.9rem);
+    margin-top: 6px;
+  }
+
+  /* Popup Overlay */
+  .popup-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.75);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+    opacity: 0;
+    visibility: hidden;
+    transition: all 0.3s ease;
+  }
+
+  .popup-overlay.active {
+    opacity: 1;
+    visibility: visible;
+  }
+
+  .popup {
+    background: linear-gradient(145deg, #fdf5e6, #faebd7);
+    border-radius: 24px;
+    padding: clamp(30px, 5vw, 60px);
+    max-width: 700px;
+    width: 90%;
+    text-align: center;
+    transform: scale(0.8) translateY(20px);
+    transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+    box-shadow:
+      0 20px 60px rgba(0, 0, 0, 0.5),
+      0 0 40px rgba(255, 215, 0, 0.15),
+      inset 0 2px 0 rgba(255, 255, 255, 0.5);
+    position: relative;
+    border: 3px solid rgba(255, 215, 0, 0.3);
+  }
+
+  .popup-overlay.active .popup {
+    transform: scale(1) translateY(0);
+  }
+
+  .popup-number {
+    font-size: clamp(3rem, 8vw, 6rem);
+    font-weight: 900;
+    background: linear-gradient(135deg, #1a237e, #3949ab);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    line-height: 1.1;
+  }
+
+  .popup-divider {
+    width: 80px;
+    height: 4px;
+    background: linear-gradient(90deg, #ffd700, #ffaa00);
+    margin: 20px auto;
+    border-radius: 2px;
+  }
+
+  .popup-mission {
+    font-size: clamp(1.5rem, 4vw, 2.8rem);
+    font-weight: 700;
+    color: #1a1a1a;
+    line-height: 1.4;
+    word-break: keep-all;
+    margin-bottom: 10px;
+  }
+
+  .popup-icon {
+    font-size: clamp(2.5rem, 6vw, 4rem);
+    margin-bottom: 10px;
+  }
+
+  .popup-close {
+    position: absolute;
+    top: 15px;
+    right: 20px;
+    width: 44px;
+    height: 44px;
+    border: none;
+    background: rgba(0, 0, 0, 0.08);
+    border-radius: 50%;
+    font-size: 1.5rem;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+    color: #666;
+  }
+
+  .popup-close:hover {
+    background: rgba(0, 0, 0, 0.15);
+    transform: rotate(90deg);
+  }
+
+  /* Confetti canvas */
+  #confetti-canvas {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 999;
+  }
+
+  /* Responsive */
+  @media (max-width: 900px) {
+    .card-grid {
+      grid-template-columns: repeat(4, 1fr);
+    }
+  }
+
+  @media (max-width: 600px) {
+    .card-grid {
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    body {
+      padding: 10px;
+    }
+
+    .header {
+      margin-bottom: 15px;
+    }
+
+    .controls {
+      margin-top: 20px;
+    }
+
+    .btn {
+      padding: 12px 24px;
+    }
+  }
+
+  @media (max-width: 400px) {
+    .card-grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+
+  /* Shake animation for restart */
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    20% { transform: translateX(-5px); }
+    40% { transform: translateX(5px); }
+    60% { transform: translateX(-3px); }
+    80% { transform: translateX(3px); }
+  }
+
+  .card-container.reset-anim .card {
+    animation: resetFlip 0.6s ease;
+  }
+
+  @keyframes resetFlip {
+    0% { transform: rotateY(180deg) scale(1); }
+    50% { transform: rotateY(90deg) scale(0.9); }
+    100% { transform: rotateY(0deg) scale(1); }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>🎲 번호 뒤집기 게임</h1>
+  <p>카드를 클릭하여 미션을 확인하세요!</p>
+</div>
+
+<div class="progress-container">
+  <div class="progress-bar">
+    <div class="progress-fill" id="progressFill"></div>
+  </div>
+  <div class="progress-text" id="progressText">0 / 24 카드 오픈</div>
+</div>
+
+<div class="card-grid" id="cardGrid"></div>
+
+<div class="controls">
+  <button class="btn btn-restart" id="btnRestart" onclick="restartGame()">🔄 게임 다시 시작</button>
+  <button class="btn btn-fullscreen" id="btnFullscreen" onclick="toggleFullscreen()">⛶ 전체화면</button>
+</div>
+
+<!-- Popup -->
+<div class="popup-overlay" id="popupOverlay" onclick="closePopup(event)">
+  <div class="popup" id="popup">
+    <button class="popup-close" onclick="closePopupDirect()">✕</button>
+    <div class="popup-icon" id="popupIcon"></div>
+    <div class="popup-number" id="popupNumber"></div>
+    <div class="popup-divider"></div>
+    <div class="popup-mission" id="popupMission"></div>
+  </div>
+</div>
+
+<canvas id="confetti-canvas"></canvas>
+
+<script>
+// ============ Mission Data ============
+const allMissions = [
+  '올리브오일',
+  '올리브오일',
+  '발사믹식초',
+  '발사믹식초',
+  '들기름/참기름',
+  '들기름/참기름',
+  '고추가루',
+  '고추가루',
+  '드링코',
+  '드링코',
+  '드링코',
+  '나만 아니면 되 (뽑은사람 빼고 다 마시기)',
+  '파도타기',
+  '양사 대표님이 지정하는 사람 원샷',
+  '다같이 원샷',
+  '파트너 지정해서 소원이야기 하기', // will be fixed to card 16
+  '빈폴우산',
+  '빈폴우산',
+  '드링코',
+  '드링코',
+  'SDI 전자재료 사업부장 지정 러브샷',
+  'SDC 대형 사업부장 지정 러브샷',
+  'SDC 중소형 사업부장 지정 러브샷',
+  '파트너 지정해서 소원이야기 하기'  // will be fixed to card 24
+];
+
+// Fixed missions: card 16 and card 24
+const FIXED_MISSION = '파트너 지정해서 소원이야기 하기';
+
+// Mission icons mapping
+function getMissionIcon(mission) {
+  if (mission.includes('올리브오일')) return '🫒';
+  if (mission.includes('발사믹식초')) return '🍶';
+  if (mission.includes('들기름') || mission.includes('참기름')) return '🛢️';
+  if (mission.includes('고추가루')) return '🌶️';
+  if (mission.includes('드링코')) return '🎰';
+  if (mission.includes('나만 아니면 되')) return '🍻';
+  if (mission.includes('파도타기')) return '🌊';
+  if (mission.includes('양사 대표님')) return '🥂';
+  if (mission.includes('다같이 원샷')) return '🍺';
+  if (mission.includes('소원이야기')) return '💫';
+  if (mission.includes('빈폴우산')) return '☂️';
+  if (mission.includes('러브샷')) return '💕';
+  return '🎯';
+}
+
+// ============ Game State ============
+let cardMissions = [];
+let flippedCount = 0;
+
+// ============ Shuffle (Fisher-Yates) ============
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+// ============ Assign Missions ============
+function assignMissions() {
+  // Remove the two fixed missions from the pool
+  const pool = [];
+  let fixedCount = 0;
+  for (const m of allMissions) {
+    if (m === FIXED_MISSION && fixedCount < 2) {
+      fixedCount++;
+      continue;
+    }
+    pool.push(m);
+  }
+
+  // Shuffle the remaining 22 missions
+  const shuffled = shuffle(pool);
+
+  // Build the final array for cards 1-24
+  cardMissions = [];
+  let idx = 0;
+  for (let i = 1; i <= 24; i++) {
+    if (i === 16 || i === 24) {
+      cardMissions.push(FIXED_MISSION);
+    } else {
+      cardMissions.push(shuffled[idx]);
+      idx++;
+    }
+  }
+}
+
+// ============ Create Cards ============
+function createCards() {
+  const grid = document.getElementById('cardGrid');
+  grid.innerHTML = '';
+
+  for (let i = 0; i < 24; i++) {
+    const num = i + 1;
+    const mission = cardMissions[i];
+    const icon = getMissionIcon(mission);
+
+    const container = document.createElement('div');
+    container.className = 'card-container';
+    container.id = `card-${num}`;
+    container.setAttribute('data-num', num);
+    container.onclick = () => flipCard(num);
+
+    container.innerHTML = `
+      <div class="card">
+        <div class="card-front">
+          <div class="card-number">${num}</div>
+          <div class="card-label">MISSION</div>
+        </div>
+        <div class="card-back">
+          <div class="mission-number">#${num}</div>
+          <div class="mission-icon">${icon}</div>
+          <div class="mission-text">${mission}</div>
+        </div>
+      </div>
+    `;
+
+    grid.appendChild(container);
+  }
+}
+
+// ============ Flip Card ============
+function flipCard(num) {
+  const container = document.getElementById(`card-${num}`);
+  if (container.classList.contains('flipped')) return;
+
+  container.classList.add('flipped');
+  flippedCount++;
+  updateProgress();
+
+  // Show popup after flip animation
+  const mission = cardMissions[num - 1];
+  const icon = getMissionIcon(mission);
+  setTimeout(() => showPopup(num, mission, icon), 400);
+}
+
+// ============ Update Progress ============
+function updateProgress() {
+  const fill = document.getElementById('progressFill');
+  const text = document.getElementById('progressText');
+  const pct = (flippedCount / 24) * 100;
+  fill.style.width = pct + '%';
+  text.textContent = `${flippedCount} / 24 카드 오픈`;
+
+  if (flippedCount === 24) {
+    text.textContent = '🎉 모든 카드가 오픈되었습니다!';
+    launchConfetti();
+  }
+}
+
+// ============ Popup ============
+function showPopup(num, mission, icon) {
+  document.getElementById('popupIcon').textContent = icon;
+  document.getElementById('popupNumber').textContent = `#${num}`;
+  document.getElementById('popupMission').textContent = mission;
+  document.getElementById('popupOverlay').classList.add('active');
+}
+
+function closePopup(e) {
+  if (e.target === document.getElementById('popupOverlay')) {
+    document.getElementById('popupOverlay').classList.remove('active');
+  }
+}
+
+function closePopupDirect() {
+  document.getElementById('popupOverlay').classList.remove('active');
+}
+
+// ============ Restart ============
+function restartGame() {
+  flippedCount = 0;
+
+  // Reset flip with staggered animation
+  const cards = document.querySelectorAll('.card-container');
+  cards.forEach((card, i) => {
+    setTimeout(() => {
+      card.classList.add('reset-anim');
+      card.classList.remove('flipped');
+      setTimeout(() => card.classList.remove('reset-anim'), 600);
+    }, i * 40);
+  });
+
+  // Reassign and recreate after animation
+  setTimeout(() => {
+    assignMissions();
+    createCards();
+    updateProgress();
+  }, cards.length * 40 + 300);
+}
+
+// ============ Fullscreen ============
+function toggleFullscreen() {
+  if (!document.fullscreenElement) {
+    document.documentElement.requestFullscreen().catch(() => {});
+    document.getElementById('btnFullscreen').textContent = '⛶ 전체화면 해제';
+  } else {
+    document.exitFullscreen();
+    document.getElementById('btnFullscreen').textContent = '⛶ 전체화면';
+  }
+}
+
+document.addEventListener('fullscreenchange', () => {
+  if (!document.fullscreenElement) {
+    document.getElementById('btnFullscreen').textContent = '⛶ 전체화면';
+  }
+});
+
+// ============ Confetti ============
+function launchConfetti() {
+  const canvas = document.getElementById('confetti-canvas');
+  const ctx = canvas.getContext('2d');
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+
+  const particles = [];
+  const colors = ['#ffd700', '#ff6b6b', '#6c5ce7', '#00b894', '#fdcb6e', '#e17055', '#0984e3', '#e84393'];
+
+  for (let i = 0; i < 150; i++) {
+    particles.push({
+      x: Math.random() * canvas.width,
+      y: Math.random() * canvas.height - canvas.height,
+      w: Math.random() * 10 + 5,
+      h: Math.random() * 6 + 3,
+      color: colors[Math.floor(Math.random() * colors.length)],
+      vy: Math.random() * 3 + 2,
+      vx: Math.random() * 2 - 1,
+      rot: Math.random() * 360,
+      rotSpeed: Math.random() * 6 - 3,
+      opacity: 1
+    });
+  }
+
+  let frame = 0;
+  function animate() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    frame++;
+
+    particles.forEach(p => {
+      p.y += p.vy;
+      p.x += p.vx;
+      p.rot += p.rotSpeed;
+      if (frame > 120) p.opacity -= 0.01;
+
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate((p.rot * Math.PI) / 180);
+      ctx.globalAlpha = Math.max(0, p.opacity);
+      ctx.fillStyle = p.color;
+      ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+      ctx.restore();
+    });
+
+    if (frame < 250) {
+      requestAnimationFrame(animate);
+    } else {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
+  }
+
+  animate();
+}
+
+// ESC key to close popup
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    document.getElementById('popupOverlay').classList.remove('active');
+  }
+});
+
+// ============ Init ============
+assignMissions();
+createCards();
+updateProgress();
+</script>
+
+</body>
+</html>
